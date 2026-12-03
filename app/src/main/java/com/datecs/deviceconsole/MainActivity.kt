@@ -107,6 +107,9 @@ private fun MainScreen(modifier: Modifier = Modifier) {
 
         HardwareButtonsSection(dm, apiVersion)
         UsbSection(usbFileTransferEnabled) { usbFileTransferEnabled = it; dm.enableUsbFileTransfer(it) }
+        if (apiVersion >= 3) {
+            BatterySection(dm, toast)
+        }
         PowerSection(dm, toast)
         AppInstallSection(dm, toast)
         OtaSection(dm, toast)
@@ -173,6 +176,18 @@ private fun HardwareButtonsSection(dm: DeviceManager, apiVersion: Int) {
 private fun UsbSection(fileTransfer: Boolean, onFileTransfer: (Boolean) -> Unit) {
     Section("USB", expanded = false) {
         ToggleRow("Enable File Transfer", fileTransfer, onFileTransfer)
+    }
+}
+
+// Battery protection: charging stops at 60%. From API level 3.
+@Composable
+private fun BatterySection(dm: DeviceManager, toast: (String) -> Unit) {
+    Section("Battery", expanded = false) {
+        var enabled by remember { mutableStateOf(dm.batteryProtectionEnabled) }
+        ToggleRow("Battery Protection (charge to 60%)", enabled) {
+            if (!dm.enableBatteryProtection(it)) toast("Refused: not an allowed caller or not supported")
+            enabled = dm.batteryProtectionEnabled
+        }
     }
 }
 

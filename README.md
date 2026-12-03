@@ -54,6 +54,7 @@ if (api >= 1) {
 | 0 | Everything not listed below (firmware without `getApiVersion()`) |
 | 1 | `getApiVersion()`, `setKioskFeatures()` / `getKioskFeatures()`, hardware button state getters. Kiosk mode behaves as described under [Kiosk Mode](#kiosk-mode) |
 | 2 | `setAllowedCallers()` / `getAllowedCallers()`, see [Allowed Callers](#allowed-callers). Every state-changing call is written to the log with the calling package |
+| 3 | `enableBatteryProtection()` / `getBatteryProtectionEnabled()`, see [Battery Protection](#battery-protection) |
 
 USB file transfer and screen sleep / wake were added shortly before level 1 and are present on some level 0 firmware; guard them with `NoSuchMethodError` if the app must run on any firmware.
 
@@ -162,6 +163,33 @@ When disabled:
 - An active File transfer / PTP session is closed
 - "File transfer" and "PTP" are hidden in Settings → USB preferences
 - ADB and charging are not affected
+
+---
+
+## Battery Protection
+
+From API level 3. While battery protection is on, charging stops at 60% to extend the battery's life. This is the same setting as Settings → Battery → Protect battery, so a change made in either place shows in the other.
+
+| Method | Description |
+|--------|-------------|
+| `enableBatteryProtection(boolean)` | Turn battery protection on or off; returns `false` if refused or not supported |
+| `getBatteryProtectionEnabled()` | Returns current state |
+
+```kotlin
+if (api >= 3) {
+    // Stop charging at 60%
+    if (!dm.enableBatteryProtection(true)) {
+        // Not an allowed caller, or the device has no battery protection
+    }
+
+    // Read state
+    val protected = dm.batteryProtectionEnabled
+}
+```
+
+Notes:
+- The setting is kept across reboots and firmware updates. A factory reset restores the firmware default, which depends on the customer build.
+- Devices without battery protection return `false` from both methods.
 
 ---
 
@@ -424,7 +452,7 @@ On firmware older than API level 1 the kiosk features cannot be changed and depe
 
 ## Allowed Callers
 
-From API level 2. By default every app on the device may call every method. An app can restrict the methods that change something (install, uninstall, OTA, reboot, scheduled reboot, shutdown, kiosk, home launcher, buttons, bars, USB file transfer, sleep / wake) to a list of packages. Methods that only read stay open to every app.
+From API level 2. By default every app on the device may call every method. An app can restrict the methods that change something (install, uninstall, OTA, reboot, scheduled reboot, shutdown, kiosk, home launcher, buttons, bars, USB file transfer, sleep / wake, battery protection) to a list of packages. Methods that only read stay open to every app.
 
 ```kotlin
 // Only this app and the management agent may control the device
